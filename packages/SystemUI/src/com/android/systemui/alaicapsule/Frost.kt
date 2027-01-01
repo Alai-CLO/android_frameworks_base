@@ -22,7 +22,7 @@ class Frost(context: Context, private val windows: WindowManager) {
     private val window = dialog?.let { d ->
         d.window?.let { w ->
             runCatching {
-                w.setType(WindowManager.LayoutParams.TYPE_STATUS_BAR_ADDITIONAL)
+                w.setType(WindowManager.LayoutParams.TYPE_STATUS_BAR_SUB_PANEL)
                 w.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
                 w.addFlags(
                     WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
@@ -34,6 +34,7 @@ class Frost(context: Context, private val windows: WindowManager) {
                     layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
                     fitInsetsTypes = 0
                     title = "AlaiCapsuleFrost"
+                    setTrustedOverlay()
                 }
                 w.setBackgroundDrawable(sheet)
                 w.setBackgroundBlurRadius((26 * context.resources.displayMetrics.density).toInt())
