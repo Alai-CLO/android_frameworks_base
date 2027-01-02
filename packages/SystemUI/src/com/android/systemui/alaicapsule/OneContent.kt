@@ -55,10 +55,13 @@ class OneContent(context: Context, dp: Float, private val cards: () -> Int) : Ba
             box.set(r.left + 2 * dp, r.centerY() - half, r.left + 2 * dp + leadWidth(item), r.centerY() + half)
             tile(c, item, RectF(box), 11 * dp, alpha, rim = true, rotationDeg = if (item.media != null) mediaArtRotation(item) else 0f)
         }
-        if (item.media == null) return trail(c, item, r.right - END * dp, r.centerY(), TEXT * dp, alpha)
+        val leadRight = if (item.hideLead) r.left + 2 * dp else r.left + 2 * dp + leadWidth(item)
+        val right = r.right - END * dp
+        val maxRoom = trailRoom(p, leadRight, right)
+        if (item.media == null) return trail(c, item, right, r.centerY(), TEXT * dp, alpha, maxRoom = maxRoom)
         if (item.hideTrail) return
-        val room = (capsuleWidth(item, p) / 2 - holeHalf(p) - (7.5f + END) * dp).coerceAtLeast(TITLE * dp)
-        ticker(c, null, item.title, r.right - END * dp - room, r.centerY() + TEXT * 0.36f * dp, TEXT * dp, alpha, room)
+        val room = (capsuleWidth(item, p) / 2 - holeHalf(p) - (7.5f + END) * dp).coerceAtLeast(TITLE * dp).coerceAtMost(maxRoom)
+        ticker(c, null, item.title, right - room, r.centerY() + TEXT * 0.36f * dp, TEXT * dp, alpha, room)
     }
 
     override fun trailColor(item: LiveItem) = if (item.kind == Kind.STATUS || item.kind == Kind.CALL) lighten(item.accent, 0.2f) else WHITE

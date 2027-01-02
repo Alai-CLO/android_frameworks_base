@@ -42,7 +42,11 @@ class HarmonyContent(context: Context, dp: Float, private val both: () -> Boolea
         val h = r.height()
         if (!item.hideLead) coin(c, item, r.left + h / 2, r.centerY(), h / 2 - 1.5f * dp, alpha, rotationDeg = if (item.media != null) mediaArtRotation(item) else 0f)
         narrow {
-            val w = trailWidth(item, TEXT * dp)
+            val leadRight = if (item.hideLead) r.left + h / 2 else r.left + h - 1.5f * dp
+            val rawW = trailWidth(item, TEXT * dp)
+            val alone = !both() && apart() <= 0.01f
+            val maxRoom = if (alone) trailRoom(p, leadRight, r.right - 10 * dp) else Float.MAX_VALUE
+            val w = rawW.coerceAtMost(maxRoom)
             // Beside the symbol when there is a drop, else at the far end.
             val right = lerp(r.right - 10 * dp, r.left + start(h) + w, apart().coerceIn(0f, 1f))
             val hole = BarView.cameraInCapsule(p)
@@ -52,7 +56,7 @@ class HarmonyContent(context: Context, dp: Float, private val both: () -> Boolea
                 val reach = holeHalf(p) + 3 * dp
                 (min(right, x + reach) - max(right - w, x - reach)) / (7 * dp)
             }
-            trail(c, item, right, r.centerY(), TEXT * dp, alpha * (1 - hidden.coerceIn(0f, 1f)))
+            trail(c, item, right, r.centerY(), TEXT * dp, alpha * (1 - hidden.coerceIn(0f, 1f)), maxRoom = maxRoom)
         }
     }
 

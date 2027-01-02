@@ -162,7 +162,7 @@ open class BarContent(protected val context: Context, protected val dp: Float, s
         val lead = 25 * dp
         val trail = trailWidth(item, 13 * dp) + 10.4f * dp
         val hole = BarView.cameraInCapsule(p)?.width() ?: (22 * dp)
-        return ((max(lead, trail) + hole / 2 + 4 * dp) * 2 + p.extraWidth).clampWidth(106 * dp, widest(p, 0.62f))
+        return ((max(lead, trail) + hole / 2 + 8 * dp) * 2 + p.extraWidth).clampWidth(106 * dp, widest(p, 0.62f))
     }
 
     open fun drawCapsule(c: Canvas, item: LiveItem, p: BarPlace, r: RectF, alpha: Float) {
@@ -173,7 +173,9 @@ open class BarContent(protected val context: Context, protected val dp: Float, s
             box.set(r.left + inset, r.centerY() - lead / 2, r.left + inset + lead, r.centerY() + lead / 2)
             lead(c, item, box, alpha, round = item.media != null, rotationDeg = if (item.media != null) mediaArtRotation(item) else 0f)
         }
-        trail(c, item, r.right - 10.4f * dp, r.centerY(), 13 * dp, alpha)
+        val leadRight = if (item.hideLead) r.left + inset else r.left + inset + lead
+        val right = r.right - 10.4f * dp
+        trail(c, item, right, r.centerY(), 13 * dp, alpha, maxRoom = trailRoom(p, leadRight, right))
     }
 
     /** Size of the bar when it is reduced to a ring. */
@@ -229,8 +231,10 @@ open class BarContent(protected val context: Context, protected val dp: Float, s
             x - 23 * dp
         } else {
             val size = 15 * dp
-            trail(c, item, r.right - 16 * dp, r.centerY(), size, alpha)
-            r.right - 16 * dp - trailWidth(item, size) - 8 * dp
+            val right = r.right - 16 * dp
+            val maxRoom = ((right - left) * 0.45f).coerceAtLeast(0f)
+            trail(c, item, right, r.centerY(), size, alpha, maxRoom = maxRoom)
+            right - trailWidth(item, size).coerceAtMost(maxRoom) - 8 * dp
         }
         val under = item.text
         if (under.isBlank()) {
@@ -337,16 +341,27 @@ open class BarContent(protected val context: Context, protected val dp: Float, s
         else -> WHITE
     }
 
-    protected fun trail(c: Canvas, item: LiveItem, right: Float, cy: Float, size: Float, alpha: Float) {
+    /** Remaining width for trailing capsule text while staying clear of the camera hole and leading icon. */
+    protected fun trailRoom(p: BarPlace, leadRight: Float, right: Float, gap: Float = 8 * dp): Float {
+        val hole = BarView.cameraInCapsule(p)
+        val minLeft = if (hole != null) max(leadRight + gap, hole.right + gap) else leadRight + gap
+        return (right - minLeft).coerceAtLeast(0f)
+    }
+
+    protected fun trail(
+        c: Canvas, item: LiveItem, right: Float, cy: Float, size: Float, alpha: Float,
+        maxRoom: Float = Float.MAX_VALUE,
+    ) {
         if (item.hideTrail) return
         val label = trailText(item)
         when {
             item.media != null -> waveform(c, item.media, right, cy, alpha)
             label.isNotEmpty() -> {
-                val w = trailWidth(item, size)
+                val w = trailWidth(item, size).coerceAtMost(maxRoom)
+                if (w <= 0f) return
                 val color = trailColor(item)
                 if (item.clock != null) time(c, item.clock, right - w, cy + size * 0.36f, size, color, alpha)
-                else line(c, label, right - w, cy + size * 0.36f, size, color, alpha, w + dp, bold)
+                else marquee(c, label, right - w, cy + size * 0.36f, size, alpha, w, color = color)
             }
             item.progress != null -> ring(c, right - size * 0.62f, cy, size * 0.56f, item.progress, item.accent, alpha)
             item.kind == Kind.ALARM -> glyph(c, R.drawable.g_bell, right - size / 2, cy, size * 1.2f, item.accent, alpha)
@@ -935,10 +950,13 @@ open class BarContent(protected val context: Context, protected val dp: Float, s
     private val laps = HashMap<String, Lap>()
 
     /** A title that does not fit scrolls by, fading at both ends, with a rest before each lap. */
-    protected fun marquee(c: Canvas, value: String, x: Float, baseline: Float, size: Float, alpha: Float, room: Float) {
+    protected fun marquee(
+        c: Canvas, value: String, x: Float, baseline: Float, size: Float, alpha: Float, room: Float,
+        color: Int = WHITE,
+    ) {
         style(size, bold)
         val width = text.measureText(value)
-        if (width <= room || room <= 0) return line(c, value, x, baseline, size, WHITE, alpha, room, bold)
+        if (width <= room || room <= 0) return line(c, value, x, baseline, size, color, alpha, room, bold)
         alive = true
         val lap = width + 34 * dp
         val seconds = lap / (30 * dp)
@@ -950,9 +968,10 @@ open class BarContent(protected val context: Context, protected val dp: Float, s
         laps[value] = Lap(since, now)
         val time = (now - since) / 1000f % (seconds + 1.5f)
         val shift = max(0f, time - 1.5f) * 30 * dp
-        val edge = (10 * dp / room).coerceIn(0.001f, 0.49f)
-        val start = if (shift == 0f) WHITE else 0x00FFFFFF
-        text.shader = LinearGradient(x, 0f, x + room, 0f, intArrayOf(start, WHITE, WHITE, 0x00FFFFFF), floatArrayOf(0f, edge, 1 - edge, 1f), Shader.TileMode.CLAMP)
+        val edge = (min(10 * dp, room * 0.14f) / room).coerceIn(0.001f, 0.49f)
+        val clear = color and 0x00FFFFFF
+        val start = if (shift == 0f) color else clear
+        text.shader = LinearGradient(x, 0f, x + room, 0f, intArrayOf(start, color, color, clear), floatArrayOf(0f, edge, 1 - edge, 1f), Shader.TileMode.CLAMP)
         text.color = OPAQUE
         text.alpha = (255 * alpha).toInt()
         c.save()

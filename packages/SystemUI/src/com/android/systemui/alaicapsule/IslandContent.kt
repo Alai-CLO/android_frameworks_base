@@ -75,11 +75,12 @@ class IslandContent(context: Context, dp: Float, private val both: () -> Boolean
         if (!item.hideLead) symbol(c, item, r.left + 18.5f * dp, cy, alpha, rotationDeg = if (item.media != null) mediaArtRotation(item) else 0f)
         if (both() || item.hideTrail) return
         val right = r.right - 11.5f * dp
+        val leadRight = if (item.hideLead) r.left + 6.5f * dp else r.left + 30.5f * dp
         when {
             item.media != null -> bars(c, item, right - 21 * dp, cy, 21 * dp, 15 * dp, tint(item), alpha, animate = equalizerEnabled)
             ringed(item) -> progress(c, right - RING / 2 * dp, cy, (RING - 2.7f) / 2 * dp, 2.7f * dp, item, alpha)
             item.clock != null -> time(c, item.clock, right - trailing(item), cy + 5.8f * dp, TEXT * dp, trailColor(item), alpha, tight = TIGHT)
-            else -> trail(c, item, right, cy, TEXT * dp, alpha)
+            else -> trail(c, item, right, cy, TEXT * dp, alpha, maxRoom = trailRoom(p, leadRight, right))
         }
     }
 

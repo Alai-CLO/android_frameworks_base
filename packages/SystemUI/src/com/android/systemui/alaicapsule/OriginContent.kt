@@ -23,7 +23,7 @@ class OriginContent(context: Context, dp: Float) : BarContent(context, dp, Style
         if (p.bottom) return super.capsuleWidth(item, p)
         val trail = trailWidth(item, 13.5f * dp) + 12 * dp
         val hole = BarView.cameraInCapsule(p)?.width() ?: (22 * dp)
-        return ((max(29 * dp, trail) + hole / 2 + 6 * dp) * 2 + p.extraWidth).clampWidth(116 * dp, widest(p, 0.58f))
+        return ((max(29 * dp, trail) + hole / 2 + 8 * dp) * 2 + p.extraWidth).clampWidth(116 * dp, widest(p, 0.58f))
     }
 
     override fun drawCapsule(c: Canvas, item: LiveItem, p: BarPlace, r: RectF, alpha: Float) {
@@ -33,7 +33,9 @@ class OriginContent(context: Context, dp: Float) : BarContent(context, dp, Style
             box.set(r.left + inset, r.centerY() - side / 2, r.left + inset + side, r.centerY() + side / 2)
             tile(c, item, box, 5 * dp, alpha, rotationDeg = if (item.media != null) mediaArtRotation(item) else 0f)
         }
-        trail(c, item, r.right - 12 * dp, r.centerY(), 13.5f * dp, alpha)
+        val leadRight = if (item.hideLead) r.left + inset else r.left + inset + side
+        val right = r.right - 12 * dp
+        trail(c, item, right, r.centerY(), 13.5f * dp, alpha, maxRoom = trailRoom(p, leadRight, right))
     }
 
     override fun trailColor(item: LiveItem) = if (item.kind == Kind.STATUS || item.kind == Kind.CALL) lighten(item.accent, 0.12f) else WHITE
