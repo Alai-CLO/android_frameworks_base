@@ -517,6 +517,8 @@ internal fun ContentScope.AxQsMixedGrid(
                 },
                 isTracking = { axQsViewModel.isShadeTracking },
                 visible = { contentVisible },
+                swiping = { panelSwipeProgress() >= 0f },
+                resetSequence = animationResetSequence,
             )
         } else null
     val onePlusOverScroll =
@@ -726,7 +728,19 @@ internal fun ContentScope.AxQsMixedGrid(
                                             )
                                         )
                                         .onePlusQsRowOverScroll(elementMotion, 0)
-                                        .miuiQsHeaderMotion(motion = miuiMotion),
+                                        .let { mod ->
+                                            when {
+                                                miuiMotion != null ->
+                                                    mod.miuiQsHeaderMotion(motion = miuiMotion)
+                                                onePlusMotion != null ->
+                                                    mod.onePlusQsElementEntrance(
+                                                        elementMotion,
+                                                        onePlusMotion,
+                                                        0,
+                                                    )
+                                                else -> mod
+                                            }
+                                        },
                                     contentAlignment = Alignment.Center,
                                 ) {
                                     AxMediaPanel(
