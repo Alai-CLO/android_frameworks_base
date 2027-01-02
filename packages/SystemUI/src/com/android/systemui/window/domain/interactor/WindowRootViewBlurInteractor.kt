@@ -122,6 +122,10 @@ constructor(
     /** Scale factor to apply to content underneath blurs on the window root view. */
     val blurScaleRequestedByShade: StateFlow<Float> = repository.scaleRequestedByShade.asStateFlow()
 
+    /** Atomic blur radius + scale effect requested by the shade. */
+    private val _shadeBlurEffect = kotlinx.coroutines.flow.MutableStateFlow(BlurEffect(0f, 1f))
+    val shadeBlurEffect: StateFlow<BlurEffect> = _shadeBlurEffect.asStateFlow()
+
     /**
      * true when tracking shade motion that might lead to a shade expansion.
      *
@@ -149,6 +153,7 @@ constructor(
         if (SceneContainerFlag.isEnabled) {
             shadeBlurChangedListener?.invoke(BlurEffect(blurRadius.toFloat(), blurScale))
         } else {
+            _shadeBlurEffect.value = BlurEffect(blurRadius.toFloat(), blurScale)
             repository.blurRequestedByShade.value = blurRadius.toFloat()
             repository.scaleRequestedByShade.value = blurScale
         }

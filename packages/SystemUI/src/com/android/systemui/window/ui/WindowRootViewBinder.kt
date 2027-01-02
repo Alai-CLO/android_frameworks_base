@@ -28,7 +28,6 @@ import com.android.systemui.window.shared.model.BlurEffect
 import com.android.systemui.window.ui.viewmodel.WindowRootViewModel
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.awaitCancellation
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filter
 
 /**
@@ -80,10 +79,10 @@ object WindowRootViewBinder {
                     }
 
                     launchTraced("WindowBlur") {
-                        combine(viewModel.blurRadius, viewModel.blurScale, ::Pair)
-                            .filter { it.first >= 0 }
-                            .collect { (blurRadius, blurScale) ->
-                                blurChoreographer.applyBlur(BlurEffect(blurRadius, blurScale))
+                        viewModel.blurEffect
+                            .filter { it.radius >= 0 }
+                            .collect { blurEffect ->
+                                blurChoreographer.applyBlur(blurEffect)
                             }
                     }
                     awaitCancellation()

@@ -29,6 +29,7 @@ import com.android.systemui.keyguard.ui.transitions.PrimaryBouncerTransition
 import com.android.systemui.shade.domain.interactor.ShadeInteractor
 import com.android.systemui.wallpapers.domain.interactor.WallpaperInteractor
 import com.android.systemui.window.domain.interactor.WindowRootViewBlurInteractor
+import com.android.systemui.window.shared.model.BlurEffect
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -138,23 +139,61 @@ constructor(
             }
         }
 
+    val blurEffect: Flow<BlurEffect> =
+        blurInteractor.isBlurCurrentlySupported.flatMapLatest { blurSupported ->
+            if (!blurSupported) {
+                flowOf(BlurEffect(0f, 1f))
+            } else {
+                val otherRadiusFlows =
+                    listOf(
+                        *bouncerBlurRadiusFlows.toTypedArray(),
+                        *glanceableHubBlurRadiusFlows.toTypedArray(),
+                    )
+                val shadeEffectFlow =
+                    combine(reEmitBlurRadius, blurInteractor.shadeBlurEffect) { _, effect ->
+                        effect
+                    }
+                if (otherRadiusFlows.isEmpty()) {
+                    shadeEffectFlow
+                } else {
+                    val otherEffects =
+                        combine(
+                            combine(reEmitBlurRadius, otherRadiusFlows.merge()) { _, radius ->
+                                radius
+                            },
+                            glanceableHubBlurScale.onStart { emit(1f) },
+                        ) { radius, scale ->
+                            BlurEffect(radius, scale)
+                        }
+                    merge(shadeEffectFlow, otherEffects)
+                }
+            }
+        }
+
+    private val isKeyguardShowingAndAwake: Flow<Boolean> =
+        combine(keyguardInteractor.isKeyguardShowing, keyguardInteractor.isDozing) {
+            showing,
+            dozing ->
+            showing && !dozing
+        }
+
     val isPersistentEarlyWakeupRequired =
         blurInteractor.isBlurCurrentlySupported
             .flatMapLatest { blurSupported ->
                 if (blurSupported) {
                     combine(
-                        keyguardInteractor.isKeyguardShowing,
+                        isKeyguardShowingAndAwake,
                         blurInteractor.isTrackingShadeMotion,
                         shadeInteractor.isUserInteracting,
                         shadeInteractor.isAnyExpanded,
                         blurInteractor.isShadeBlurCurrentlySupported,
                     ) {
-                        keyguardShowing,
+                        keyguardAwake,
                         isTrackingShadeMotion,
                         userDraggingShade,
                         anyExpanded,
                         shadeBlurSupported ->
-                        keyguardShowing ||
+                        keyguardAwake ||
                             (shadeBlurSupported &&
                                 (isTrackingShadeMotion || userDraggingShade || anyExpanded))
                     }
